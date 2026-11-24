@@ -6,7 +6,7 @@
   fetchFromGitHub,
   lib,
   linuxKernel,
-  linux_6_16,
+  linux_6_18,
   ncurses,
   pkg-config,
   ubootTools,
@@ -79,7 +79,7 @@ in rec {
       nativeBuildInputs = oldAttrs.nativeBuildInputs ++ [dtc ubootTools which python3];
     });
 
-  linuxPackages_6_16_bananaPiR3 = linuxKernel.packagesFor (linux_6_16.override {
+  linuxPackages_6_18_bananaPiR3 = linuxKernel.packagesFor (linux_6_18.override {
     kernelPatches = [
       {
         # Cold boot PCIe/NVMe have stability issues.
@@ -173,11 +173,11 @@ in rec {
   request its addition.  Even if it has been explicitly disabled below it is likely
   there won't be an issue re-enabling it.
   */
-  linuxPackages_6_16_bananaPiR3_minimal = linuxKernel.packagesFor (linuxPackages_6_16_bananaPiR3.kernel.override {
+  linuxPackages_6_18_bananaPiR3_minimal = linuxKernel.packagesFor (linuxPackages_6_18_bananaPiR3.kernel.override {
     autoModules = false;
 
     structuredExtraConfig = with lib.kernel;
-      linuxPackages_6_16_bananaPiR3.kernel.structuredExtraConfig
+      linuxPackages_6_18_bananaPiR3.kernel.structuredExtraConfig
       // {
         ARCH_ACTIONS = no;
         ARCH_SUNXI = no;
@@ -233,7 +233,7 @@ in rec {
         XEN_DOM0 = lib.mkForce no;
 
         VIRT_DRIVERS = lib.mkForce no;
-        STAGING_MEDIA = no;
+        STAGING_MEDIA = lib.mkForce no;
         CHROME_PLATFORMS = lib.mkForce no;
         COMMON_CLK_RK808 = no;
         COMMON_CLK_SCMI = no;
@@ -271,12 +271,12 @@ in rec {
 
         NETWORK_FILESYSTEMS = no;
 
-        GOOGLE_FIRMWARE = no;
+        GOOGLE_FIRMWARE = lib.mkForce no;
         GOOGLE_CBMEM = no;
         GOOGLE_COREBOOT_TABLE = no;
 
         EFI_ESRT = no;
-        EFI_VARS_PSTORE = no;
+        EFI_VARS_PSTORE = lib.mkForce no;
         EFI_PARAMS_FROM_FDT = no;
         EFI_RUNTIME_WRAPPERS = no;
         EFI_GENERIC_STUB = no;
@@ -508,5 +508,5 @@ in rec {
         MDIO_I2C = module;
       };
     });
-  linuxPackages_latest_bananaPiR3 = linuxPackages_6_16_bananaPiR3;
+  linuxPackages_latest_bananaPiR3 = linuxPackages_6_18_bananaPiR3;
 }

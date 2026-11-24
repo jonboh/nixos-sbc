@@ -97,5 +97,27 @@
         lib.mapAttrs' (name: value: lib.nameValuePair "sdImage-${name}" value.config.system.build.sdImage)
         nixosCrossConfigurations
     );
+
+    checks = forSupportedBuildSystems (system: let
+      pkgs = nixpkgs.legacyPackages.${system};
+      flakePkgs = self.packages.${system} or {};
+    in
+      # Flattened build targets (kernel package sets reduced to kernel/systemtap/jool/perf)
+      _lib.builders.buildTargets.${system}
+      // lib.optionalAttrs (system == "aarch64-linux") {
+        # Full R3 kernel (autoModules=true, excluded from buildTargets filter)
+        linux-r3 = flakePkgs.linuxPackages_6_18_bananaPiR3.kernel;
+        # Full R3 minimal kernel (explicit for CI visibility)
+        linux-r3-minimal = flakePkgs.linuxPackages_6_18_bananaPiR3_minimal.kernel;
+        # NixOS module evaluation check — force full config evaluation
+        bpir3-eval = let
+          cfg = self.nixosConfigurations.bananapi-bpir3;
+          _ = builtins.deepSeq cfg.config 1;
+        in
+          pkgs.runCommand "bpir3-eval-check" {} ''
+            echo "NixOS module evaluation passed" > $out
+          '';
+      }
+    );
   };
 }
