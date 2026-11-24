@@ -55,7 +55,12 @@ in rec {
 
     inherit version;
     src = fetchurl {
-      url = "https://ftp.denx.de/pub/u-boot/u-boot-${version}.tar.bz2";
+      # denx.de (canonical) has been intermittently unreachable; the OpenWrt
+      # distfile mirror carries the byte-identical tarball.
+      urls = [
+        "https://ftp.denx.de/pub/u-boot/u-boot-${version}.tar.bz2"
+        "https://sources.openwrt.org/u-boot-${version}.tar.bz2"
+      ];
       hash = "sha256-Q5077ylu/9VBML5qcxxbEYvn/d1/zGY8y8X7GClNhxg=";
     };
   };
