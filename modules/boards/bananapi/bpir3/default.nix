@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   sbcPkgs,
   ...
 }: let
@@ -82,17 +83,36 @@ in {
       }
     ];
 
-    boot.initrd.preDeviceCommands = lib.mkIf cfg.pcieFixup ''
-      if [ ! -d /sys/bus/pci/devices/0000:01:00.0 ]; then
-        if [ -d /sys/bus/pci/devices/0000:00:00.0 ]; then
-          # Remove PCI bridge, then rescan.  NVMe init crashes if PCI bridge not removed first
-          echo 1 > /sys/bus/pci/devices/0000:00:00.0/remove
-          # Rescan brings PCI root back and brings the NVMe device in.
-          echo 1 > /sys/bus/pci/rescan
-        else
-          info "PCIe bridge missing"
-        fi
-      fi
-    '';
+    # Scripted-initrd hooks were removed from nixpkgs; ported to a stage-1
+    # systemd unit ordered before root-device discovery (replaces the old
+    # boot.initrd.preDeviceCommands, same semantics + a settle loop since the
+    # rescan re-enumerates NVMe asynchronously).
+    boot.initrd.systemd.services.bpir3-pcie-fixup = lib.mkIf cfg.pcieFixup {
+      description = "BananaPi BPiR3 PCIe bridge rescan";
+      wantedBy = [ "initrd-root-device.target" ];
+      before = [ "initrd-root-device.target" ];
+      after = [ "systemd-udev-trigger.service" ];
+      wants = [ "systemd-udev-trigger.service" ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = ''${pkgs.runtimeShell} -c '
+          if [ ! -d /sys/bus/pci/devices/0000:01:00.0 ]; then
+            if [ -d /sys/bus/pci/devices/0000:00:00.0 ]; then
+              # Remove PCI bridge, then rescan.  NVMe init crashes if PCI bridge not removed first
+              echo 1 > /sys/bus/pci/devices/0000:00:00.0/remove
+              # Rescan brings PCI root back and brings the NVMe device in.
+              echo 1 > /sys/bus/pci/rescan
+              i=0
+              while [ ! -d /sys/bus/pci/devices/0000:01:00.0 ] && [ "$i" -lt 10 ]; do
+                sleep 1; i=$((i+1))
+              done
+            else
+              echo "PCIe bridge missing" >&2
+            fi
+          fi
+        ''
+        ;
+      };
+    };
   };
 }
