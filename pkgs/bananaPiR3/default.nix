@@ -79,8 +79,10 @@ in rec {
       nativeBuildInputs = oldAttrs.nativeBuildInputs ++ [dtc ubootTools which python3];
     });
 
-  linuxPackages_6_18_bananaPiR3 = linuxKernel.packagesFor (linux_6_18.override {
-    kernelPatches = [
+  linuxPackages_6_18_bananaPiR3 = linuxKernel.packagesFor (linux_6_18.override (prev: {
+    # Append to (don't replace) nixpkgs' default patches: tools_128bit_types
+    # is required for the in-tree tools to build against modern glibc headers.
+    kernelPatches = prev.kernelPatches ++ [
       {
         # Cold boot PCIe/NVMe have stability issues.
         # See: https://forum.banana-pi.org/t/bpi-r3-problem-with-pcie/15152
@@ -165,7 +167,7 @@ in rec {
       MEDIATEK_WATCHDOG = yes;
       REGULATOR_MT6380 = yes;
     };
-  });
+  }));
 
   /*
   This kernel is minimal in comparison to the "autoModules = true" default kernel.
